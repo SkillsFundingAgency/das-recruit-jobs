@@ -1,6 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-using System.Net;
-using System.Text.Json;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +24,9 @@ using SFA.DAS.Recruit.Jobs.Features.VacancyPublishing;
 using SFA.DAS.Recruit.Jobs.NServiceBus;
 using SFA.DAS.Recruit.Jobs.OuterApi;
 using SFA.DAS.Recruit.Jobs.Services;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
+using SFA.DAS.Recruit.Jobs.Features.VacancyAzureSearchIndex;
 
 namespace SFA.DAS.Recruit.Jobs.Core.Configuration;
 
@@ -111,7 +111,6 @@ public static class HostBuilderExtensions
                     .AddStandardResilienceHandler();
 
                 services.AddScoped<INotificationService, NotificationService>();
-                services.AddScoped<IVacancyService, VacancyService>();
             })
             .ConfigureDelayedNotificationsFeature()
             .ConfigureUpdatePermissionsHandlingFeature()
@@ -124,6 +123,7 @@ public static class HostBuilderExtensions
             .ConfigureVacanciesToArchiveFeature()
             .ConfigureNotificationsFeature()
             .ConfigureApplicationsFeedbackNudgeFeature()
-            .ConfigureGenerateReportFeature();
+            .ConfigureGenerateReportFeature()
+            .ConfigureVacancyAzureSearchIndex();
     }
 }

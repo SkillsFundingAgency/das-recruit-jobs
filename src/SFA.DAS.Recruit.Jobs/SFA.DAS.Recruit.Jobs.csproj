@@ -13,6 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Azure.Search.Documents" Version="12.1.0" />
     <PackageReference Include="Microsoft.Azure.Functions.Worker" Version="2.52.0" />
     <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Http" Version="3.3.0" />
     <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Http.AspNetCore" Version="2.1.1" />
@@ -31,6 +32,9 @@
     <PackageReference Include="SFA.DAS.Configuration.AzureTableStorage" Version="17.1.165" />
     <PackageReference Include="SFA.DAS.Encoding" Version="1.1.94" />
     <PackageReference Include="SFA.DAS.ProviderRelationships.Messages" Version="4.0.19" />
+    <Reference Include="Azure.Identity">
+      <Aliases>identity</Aliases>
+    </Reference>
   </ItemGroup>
   <ItemGroup>
     <None Update="host.json">
@@ -48,5 +52,8 @@
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
       <_Parameter1>$(AssemblyName).UnitTests</_Parameter1>
     </AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Features\VacancyAzureSearchIndex\Endpoints\" />
   </ItemGroup>
 </Project>
