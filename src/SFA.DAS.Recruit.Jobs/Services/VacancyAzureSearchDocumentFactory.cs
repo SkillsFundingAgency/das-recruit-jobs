@@ -6,12 +6,12 @@ namespace SFA.DAS.Recruit.Jobs.Services;
 
 public sealed record VacancyAzureSearchDocumentFactory : IAzureSearchDocumentFactory
 {
-    public VacancyAzureSearchDocument CreateDocument(Vacancy vacancy)
+    public VacancyAzureSearchDocument CreateDocument(VacancySearchIndexResponse vacancy)
     {
         return new VacancyAzureSearchDocument
         {
             Id = vacancy.Id.ToString(),
-            VacancyReference = vacancy.VacancyReference,
+            VacancyReference = vacancy.VacancyReference.ToString(),
             AccountId = vacancy.AccountId,
             Ukprn = vacancy.Ukprn,
             AccountLegalEntityId = vacancy.AccountLegalEntityId,
@@ -19,14 +19,15 @@ public sealed record VacancyAzureSearchDocumentFactory : IAzureSearchDocumentFac
             EmployerName = vacancy.EmployerName,
             Status = vacancy.Status.ToString(),
             OwnerType = vacancy.OwnerType.ToString(),
-            CreatedDate = vacancy.CreatedDate,
-            SubmittedDate = vacancy.SubmittedDate,
-            ArchivedDate = vacancy.ArchivedDate,
-            ClosedDate = vacancy.ClosedDate,
-            DeletedDate = vacancy.DeletedDate,
-            LiveDate = vacancy.LiveDate,
-            StartDate = vacancy.StartDate,
-            ClosingDate = vacancy.ClosingDate
+            CreatedDate = vacancy.CreatedDate.GetValueOrDefault(),
+            LastUpdatedDate = vacancy.LastUpdatedDate.GetValueOrDefault(),
+            SubmittedDate = vacancy.SubmittedDate.GetValueOrDefault(),
+            ArchivedDate = vacancy.ArchivedDate.GetValueOrDefault(),
+            ClosedDate = vacancy.ClosedDate.GetValueOrDefault(),
+            DeletedDate = vacancy.DeletedDate.GetValueOrDefault(),
+            LiveDate = vacancy.LiveDate.GetValueOrDefault(),
+            StartDate = vacancy.StartDate.GetValueOrDefault(),
+            ClosingDate = vacancy.ClosingDate.GetValueOrDefault()
         };
     }
 }

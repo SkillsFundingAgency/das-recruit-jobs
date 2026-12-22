@@ -3,7 +3,6 @@ using SFA.DAS.Recruit.Jobs.Core.Configuration;
 using SFA.DAS.Recruit.Jobs.Core.Http;
 using SFA.DAS.Recruit.Jobs.Domain;
 using SFA.DAS.Recruit.Jobs.OuterApi.Common;
-using SFA.DAS.Recruit.Jobs.OuterApi.Vacancy;
 using SFA.DAS.Recruit.Jobs.OuterApi.Vacancy.Analytics;
 using SFA.DAS.Recruit.Jobs.OuterApi.Vacancy.Archive;
 using SFA.DAS.Recruit.Jobs.OuterApi.Vacancy.Close;
@@ -36,7 +35,7 @@ public interface IRecruitJobsOuterClient
     Task<ApiResponse> PostVacancyToClose(Guid id, long vacancyReference, ClosureReason reason, CancellationToken cancellationToken = default);
     Task<ApiResponse<VacanciesToArchive>> GetVacanciesToArchiveAsync(DateTime pointInTime, CancellationToken cancellationToken = default);
     Task<ApiResponse> PostVacancyToArchive(Guid id, long vacancyReference, CancellationToken cancellationToken = default);
-    Task<ApiResponse<GetVacanciesApiResponse>> GetVacancies(int pageNo, int pageSize, DateTime cutOffDateTime, CancellationToken cancellationToken = default);
+    Task<ApiResponse<PagedResponse<VacancySearchIndexResponse>>> GetVacancies(int pageNo = 1, int pageSize = 500, CancellationToken cancellationToken = default);
 }
 
 public class RecruitJobsOuterClient(
@@ -176,8 +175,14 @@ public class RecruitJobsOuterClient(
             new PostOneVacancyArchiveRequest(id), cancellationToken: cancellationToken);
     }
 
-    public async Task<ApiResponse<GetVacanciesApiResponse>> GetVacancies(int pageNo, int pageSize, DateTime cutOffDateTime, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<PagedResponse<VacancySearchIndexResponse>>> GetVacancies(int pageNo = 1, int pageSize = 500, CancellationToken cancellationToken = default)
     {
-        throw new NotImplementedException();
+        const string baseUrl = "vacancies";
+        var url = QueryHelpers.AddQueryString(baseUrl, new Dictionary<string, string?>
+        {
+            { "pageNo", pageNo.ToString() },
+            { "pageSize", pageSize.ToString() }
+        });
+        return await GetAsync<PagedResponse<VacancySearchIndexResponse>>(url, cancellationToken: cancellationToken);
     }
 }

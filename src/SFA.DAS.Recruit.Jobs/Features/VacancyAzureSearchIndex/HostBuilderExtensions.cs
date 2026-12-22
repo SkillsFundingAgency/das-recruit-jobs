@@ -1,9 +1,10 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using SFA.DAS.Recruit.Jobs.Features.VacancyAzureSearchIndex.Handlers;
+using SFA.DAS.Recruit.Jobs.Infrastructure.Alerting;
 using SFA.DAS.Recruit.Jobs.Interfaces;
 using SFA.DAS.Recruit.Jobs.Services;
 using System.Diagnostics.CodeAnalysis;
-using SFA.DAS.Recruit.Jobs.Features.VacancyAzureSearchIndex.Handlers;
 
 namespace SFA.DAS.Recruit.Jobs.Features.VacancyAzureSearchIndex;
 
@@ -18,6 +19,7 @@ public static class HostBuilderExtensions
             services.AddTransient<IAzureSearchHelper, VacancyAzureSearchHelper>();
             services.AddTransient<IDateTimeService, DateTimeService>();
             services.AddTransient<IVacancyIndexerJobHandler, VacancyIndexerJobHandler>();
+            services.AddTransient<IIndexingAlertsManager, IndexingAlertsManager>();
         });
     }
 }

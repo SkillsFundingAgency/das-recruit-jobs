@@ -11,11 +11,12 @@ using identity::Azure.Identity;
 using Microsoft.Extensions.Logging;
 using SFA.DAS.Recruit.Jobs.Core.Configuration;
 using SFA.DAS.Recruit.Jobs.Domain.Documents;
+using SFA.DAS.Recruit.Jobs.Features.VacancyAzureSearchIndex;
 using SFA.DAS.Recruit.Jobs.Interfaces;
 
 namespace SFA.DAS.Recruit.Jobs.Services;
 
-public sealed class VacancyAzureSearchHelper : IAzureSearchHelper
+public sealed record VacancyAzureSearchHelper : IAzureSearchHelper
 {
     private static readonly string[] SuggesterFields = ["Title", "VacancyReference", "EmployerName"];
 
@@ -26,7 +27,7 @@ public sealed class VacancyAzureSearchHelper : IAzureSearchHelper
     private readonly ConcurrentDictionary<string, SearchClient> _searchClients = new();
     private readonly ILogger<VacancyAzureSearchHelper> _logger;
 
-    public VacancyAzureSearchHelper(RecruitJobsConfiguration configuration, ILogger<VacancyAzureSearchHelper> logger)
+    public VacancyAzureSearchHelper(AzureSearchIndexConfiguration configuration, ILogger<VacancyAzureSearchHelper> logger)
     {
         _logger = logger;
         _clientOptions = new SearchClientOptions
@@ -173,6 +174,41 @@ public sealed class VacancyAzureSearchHelper : IAzureSearchHelper
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failure returned when deleting document(s) with reference(s) {References}", string.Join(", ", idList));
+        }
+    }
+
+    public async Task<IndexStatistics?> GetAliasStatisticsAsync(string aliasName, CancellationToken cancellationToken = default)
+    {
+        var alias = await GetAlias(aliasName);
+        if (alias is not { Indexes.Count: > 0 })
+        {
+            return null;
+        }
+
+        var indexName = alias.Indexes.FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(indexName)) return await GetIndexStatisticsAsync(indexName, cancellationToken);
+
+        _logger.LogWarning("Alias {AliasName} appears not to point to an index", aliasName);
+        return null;
+
+    }
+
+    private async Task<IndexStatistics?> GetIndexStatisticsAsync(string indexName, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _logger.LogInformation("Getting index statistics for index {IndexName}", indexName);
+            var stats = await _adminIndexClient.GetIndexStatisticsAsync(indexName, cancellationToken);
+            if (stats is not null)
+            {
+                _logger.LogInformation("Document count={DocumentCount}, Storage size={StorageSize}", stats.Value.DocumentCount, stats.Value.StorageSize);
+            }
+            return stats == null ? null : new IndexStatistics(stats.Value.DocumentCount);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Error fetching index '{IndexName}' statistics", indexName);
+            return null;
         }
     }
 }

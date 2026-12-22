@@ -5,5 +5,5 @@ namespace SFA.DAS.Recruit.Jobs.Interfaces;
 
 public interface IAzureSearchDocumentFactory
 {
-    VacancyAzureSearchDocument CreateDocument(Vacancy vacancy);
+    VacancyAzureSearchDocument CreateDocument(VacancySearchIndexResponse vacancy);
 }
