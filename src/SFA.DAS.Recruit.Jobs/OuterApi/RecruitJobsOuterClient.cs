@@ -1,21 +1,19 @@
-﻿using System.Text.Json;
-using Microsoft.AspNetCore.WebUtilities;
+﻿using Microsoft.AspNetCore.WebUtilities;
 using SFA.DAS.Recruit.Jobs.Core.Configuration;
 using SFA.DAS.Recruit.Jobs.Core.Http;
 using SFA.DAS.Recruit.Jobs.Domain;
 using SFA.DAS.Recruit.Jobs.OuterApi.Common;
-using SFA.DAS.Recruit.Jobs.OuterApi.Vacancy;
 using SFA.DAS.Recruit.Jobs.OuterApi.Vacancy.Analytics;
 using SFA.DAS.Recruit.Jobs.OuterApi.Vacancy.Archive;
 using SFA.DAS.Recruit.Jobs.OuterApi.Vacancy.Close;
 using SFA.DAS.Recruit.Jobs.OuterApi.Vacancy.Metrics;
+using System.Text.Json;
 using VacancyAnalytics = SFA.DAS.Recruit.Jobs.Core.Models.VacancyAnalytics;
 
 namespace SFA.DAS.Recruit.Jobs.OuterApi;
 
 public interface IRecruitJobsOuterClient
 {
-    Task<ApiResponse<GetVacancyResponse>> GetVacancyAsync(long vacancyReference, CancellationToken cancellationToken = default);
     Task<ApiResponse<List<NotificationEmail>>> GetDelayedNotificationsBatchBeforeDateAsync(DateTime dateTime, CancellationToken cancellationToken = default);
     Task<ApiResponse<List<NotificationEmail>>> GetDelayedNotificationsBatchByUsersInactiveStatus(CancellationToken cancellationToken = default);
     Task<ApiResponse> DeleteDelayedNotificationsAsync(IEnumerable<long> ids);
@@ -37,6 +35,7 @@ public interface IRecruitJobsOuterClient
     Task<ApiResponse> PostVacancyToClose(Guid id, long vacancyReference, ClosureReason reason, CancellationToken cancellationToken = default);
     Task<ApiResponse<VacanciesToArchive>> GetVacanciesToArchiveAsync(DateTime pointInTime, CancellationToken cancellationToken = default);
     Task<ApiResponse> PostVacancyToArchive(Guid id, long vacancyReference, CancellationToken cancellationToken = default);
+    Task<ApiResponse<PagedResponse<VacancySearchIndexResponse>>> GetVacancies(int pageNo = 1, int pageSize = 500, CancellationToken cancellationToken = default);
 }
 
 public class RecruitJobsOuterClient(
@@ -45,11 +44,6 @@ public class RecruitJobsOuterClient(
     JsonSerializerOptions jsonSerializationOptions)
     : ClientBase<RecruitJobsOuterApiConfiguration>(httpClient, jobsOuterApiConfiguration, jsonSerializationOptions), IRecruitJobsOuterClient  
 {
-    public async Task<ApiResponse<GetVacancyResponse>> GetVacancyAsync(long vacancyReference, CancellationToken cancellationToken = default)
-    {
-        return await GetAsync<GetVacancyResponse>($"vacancies/byRef/{vacancyReference}", cancellationToken: cancellationToken);
-    }
-
     public async Task<ApiResponse<List<NotificationEmail>>> GetDelayedNotificationsBatchBeforeDateAsync(DateTime dateTime, CancellationToken cancellationToken = default)
     {
         const string baseUrl = "delayed-notifications";
@@ -179,5 +173,16 @@ public class RecruitJobsOuterClient(
     {
         return await PostAsync<NoResponse>($"vacancies/{vacancyReference}/archive",
             new PostOneVacancyArchiveRequest(id), cancellationToken: cancellationToken);
+    }
+
+    public async Task<ApiResponse<PagedResponse<VacancySearchIndexResponse>>> GetVacancies(int pageNo = 1, int pageSize = 500, CancellationToken cancellationToken = default)
+    {
+        const string baseUrl = "vacancies";
+        var url = QueryHelpers.AddQueryString(baseUrl, new Dictionary<string, string?>
+        {
+            { "pageNo", pageNo.ToString() },
+            { "pageSize", pageSize.ToString() }
+        });
+        return await GetAsync<PagedResponse<VacancySearchIndexResponse>>(url, cancellationToken: cancellationToken);
     }
 }

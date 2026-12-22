@@ -1,6 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-using System.Net;
-using System.Text.Json;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,12 +18,18 @@ using SFA.DAS.Recruit.Jobs.Features.UpdatePermissionsHandling;
 using SFA.DAS.Recruit.Jobs.Features.VacanciesToArchive;
 using SFA.DAS.Recruit.Jobs.Features.VacanciesToClose;
 using SFA.DAS.Recruit.Jobs.Features.VacancyApplicationsFeedbackNudgeEmail;
+using SFA.DAS.Recruit.Jobs.Features.VacancyAzureSearchIndex;
 using SFA.DAS.Recruit.Jobs.Features.VacancyGeocoding;
 using SFA.DAS.Recruit.Jobs.Features.VacancyMetrics;
 using SFA.DAS.Recruit.Jobs.Features.VacancyPublishing;
+using SFA.DAS.Recruit.Jobs.Infrastructure.Alerting;
 using SFA.DAS.Recruit.Jobs.NServiceBus;
 using SFA.DAS.Recruit.Jobs.OuterApi;
 using SFA.DAS.Recruit.Jobs.Services;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
+using Polly;
+using Polly.Extensions.Http;
 
 namespace SFA.DAS.Recruit.Jobs.Core.Configuration;
 
@@ -92,10 +95,13 @@ public static class HostBuilderExtensions
                 services.Configure<Features>(context.Configuration.GetSection("Features"));
                 services.Configure<RecruitJobsOuterApiConfiguration>(
                     context.Configuration.GetSection("RecruitJobsOuterApiConfiguration"));
+                services.Configure<AzureSearchIndexConfiguration>(
+                    context.Configuration.GetSection(nameof(AzureSearchIndexConfiguration)));
                 services.Configure<RecruitJobsConfiguration>(context.Configuration);
                 services.AddSingleton(cfg => cfg.GetService<IOptions<RecruitJobsOuterApiConfiguration>>()!.Value);
                 services.AddSingleton(cfg => cfg.GetService<IOptions<RecruitJobsConfiguration>>()!.Value);
                 services.AddSingleton(cfg => cfg.GetService<IOptions<Features>>()!.Value);
+                services.AddSingleton(cfg => cfg.GetService<IOptions<AzureSearchIndexConfiguration>>()!.Value);
 
                 var jsonSerializationOptions = new JsonSerializerOptions
                 {
@@ -111,7 +117,25 @@ public static class HostBuilderExtensions
                     .AddStandardResilienceHandler();
 
                 services.AddScoped<INotificationService, NotificationService>();
-                services.AddScoped<IVacancyService, VacancyService>();
+
+                var environmentName = context.Configuration["Values:EnvironmentName"] ?? context.Configuration["EnvironmentName"];
+                services.AddSingleton(new FunctionEnvironment(environmentName!));
+
+                var alertingConfiguration = new IndexingAlertingConfiguration();
+                context.Configuration.GetSection(nameof(IndexingAlertingConfiguration)).Bind(alertingConfiguration);
+                services.AddSingleton<IIndexingAlertingConfiguration>(alertingConfiguration);
+
+                if (alertingConfiguration.Enabled)
+                {
+                    services.AddHttpClient<ITeamsClient, TeamsClient>()
+                        .AddPolicyHandler(_ => HttpPolicyExtensions
+                            .HandleTransientHttpError()
+                            .WaitAndRetryAsync(3, retryAttempt => TimeSpan.FromSeconds(Math.Pow(2, retryAttempt))));
+                }
+                else
+                {
+                    services.AddSingleton<ITeamsClient, NoLoggingTeamsClient>();
+                }
             })
             .ConfigureDelayedNotificationsFeature()
             .ConfigureUpdatePermissionsHandlingFeature()
@@ -124,6 +148,7 @@ public static class HostBuilderExtensions
             .ConfigureVacanciesToArchiveFeature()
             .ConfigureNotificationsFeature()
             .ConfigureApplicationsFeedbackNudgeFeature()
-            .ConfigureGenerateReportFeature();
+            .ConfigureGenerateReportFeature()
+            .ConfigureVacancyAzureSearchIndex();
     }
 }
